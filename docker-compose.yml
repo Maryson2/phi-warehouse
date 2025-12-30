@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: phi
+      POSTGRES_PASSWORD: phi_dev
+      POSTGRES_DB: phi_warehouse
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  phi-api:
+    build:
+      context: ./control-plane/phi-api
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://phi:phi_dev@postgres:5432/phi_warehouse
+    depends_on:
+      - postgres
+    volumes:
+      - ./control-plane/phi-api:/app
+
+  phi-ui:
+    build:
+      context: ./control-plane/phi-ui
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    depends_on:
+      - phi-api
+    volumes:
+      - ./control-plane/phi-ui:/app
+      - /app/node_modules
+
+volumes:
+  postgres_data:

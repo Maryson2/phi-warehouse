@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+jobs:
+  lint-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          pip install black ruff
+      - name: Lint with ruff
+        run: ruff check .
+      - name: Format check with black
+        run: black --check .
+
+  lint-typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        working-directory: control-plane/phi-ui
+        run: npm ci
+      - name: Lint
+        working-directory: control-plane/phi-ui
+        run: npm run lint
+
+  test-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          pip install -e ./shared/phi-common
+          pip install -e ./shared/phi-types
+          pip install -e ./control-plane/phi-api
+          pip install pytest pytest-asyncio
+      - name: Run tests
+        run: pytest
+
+  test-typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        working-directory: control-plane/phi-ui
+        run: npm ci
+      - name: Run tests
+        working-directory: control-plane/phi-ui
+        run: npm test
